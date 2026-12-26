@@ -1,15 +1,11 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("C# upstream parser regressions", () => {
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-csharp");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.cs"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-csharp", "source.cs");
   });
-
-  afterEach(() => editor?.destroy());
 
   it("parses a parenthesized identifier followed by logical AND without a cast", async () => {
     editor.setText("class C { void M(bool a, bool b) { var c = (a) && b; } }\n");

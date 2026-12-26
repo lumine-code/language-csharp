@@ -1,4 +1,4 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
@@ -7,13 +7,9 @@ const { Point } = require("lumine");
 describe("C# highlight query locality", () => {
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-csharp");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.cs"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-csharp", "source.cs");
   });
-
-  afterEach(() => editor?.destroy());
 
   async function setUp(text) {
     editor.setText(text);
