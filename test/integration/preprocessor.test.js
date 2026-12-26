@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("C# Tree-sitter preprocessor directives", () => {
   let editor;
 
@@ -10,30 +12,30 @@ describe("C# Tree-sitter preprocessor directives", () => {
   async function setUp(lines) {
     editor = await lumine.workspace.open("preprocessor.cs");
     editor.setText(`${lines.join("\n")}\n`);
-    expect(await editor.whenGrammarSettled()).toBe(true);
-    expect(editor.getGrammar().scopeName).toBe("source.cs");
+    assert.equal(await editor.whenGrammarSettled(), true);
+    assert.equal(editor.getGrammar().scopeName, "source.cs");
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
-    expect(root?.hasError).toBe(false);
+    assert.equal(root?.hasError, false);
   }
 
   function scopesAt(row, text, offset = 0) {
     const column = editor.lineTextForBufferRow(row).indexOf(text);
-    expect(column).not.toBe(-1);
+    assert.notEqual(column, -1);
     return editor.scopeDescriptorForBufferPosition([row, column + offset]).getScopesArray();
   }
 
   function expectFold(row, endRow) {
     const range = editor.getFoldableRangeAtBufferRow(row);
-    expect(range).not.toBeNull();
-    expect(range && [range.start.row, range.end.row]).toEqual([row, endRow]);
+    assert.notEqual(range, null);
+    assert.deepEqual(range && [range.start.row, range.end.row], [row, endRow]);
   }
 
   it("scopes the complete shebang without treating the following code as a comment", async () => {
     await setUp(["#!/usr/bin/env dotnet", "Console.WriteLine(1);"]);
 
-    expect(scopesAt(0, "#!")).toContain("comment.line.shebang.cs");
-    expect(scopesAt(0, "dotnet")).toContain("comment.line.shebang.cs");
-    expect(scopesAt(1, "Console")).not.toContain("comment.line.shebang.cs");
+    assert.ok(scopesAt(0, "#!").includes("comment.line.shebang.cs"));
+    assert.ok(scopesAt(0, "dotnet").includes("comment.line.shebang.cs"));
+    assert.ok(!scopesAt(1, "Console").includes("comment.line.shebang.cs"));
   });
 
   it("scopes file-based app directive markers, names, separators and values", async () => {
@@ -47,13 +49,13 @@ describe("C# Tree-sitter preprocessor directives", () => {
       [0, "package", "Widget.Core", "@", "1.2.3"],
       [1, "property", "PublishAot", "=", "true"],
     ]) {
-      expect(scopesAt(row, "#:")).toContain("keyword.control.directive.file-based.cs");
-      expect(scopesAt(row, kind)).toContain("keyword.control.directive.file-based.cs");
-      expect(scopesAt(row, name)).toContain("variable.other.directive.cs");
-      expect(scopesAt(row, separator)).toContain("punctuation.separator.directive.cs");
-      expect(scopesAt(row, value)).toContain("string.unquoted.directive.cs");
+      assert.ok(scopesAt(row, "#:").includes("keyword.control.directive.file-based.cs"));
+      assert.ok(scopesAt(row, kind).includes("keyword.control.directive.file-based.cs"));
+      assert.ok(scopesAt(row, name).includes("variable.other.directive.cs"));
+      assert.ok(scopesAt(row, separator).includes("punctuation.separator.directive.cs"));
+      assert.ok(scopesAt(row, value).includes("string.unquoted.directive.cs"));
     }
-    expect(scopesAt(2, "Console")).not.toContain("keyword.control.directive.file-based.cs");
+    assert.ok(!scopesAt(2, "Console").includes("keyword.control.directive.file-based.cs"));
   });
 
   it("scopes every supported directive keyword without extending into its argument", async () => {
@@ -79,10 +81,10 @@ describe("C# Tree-sitter preprocessor directives", () => {
     for (const [row, [line, keyword, kind]] of directives.entries()) {
       if (!keyword) continue;
       const scope = `keyword.control.directive.${kind}.cs`;
-      expect(scopesAt(row, keyword)).toContain(scope);
-      expect(scopesAt(row, keyword, keyword.length - 1)).toContain(scope);
+      assert.ok(scopesAt(row, keyword).includes(scope));
+      assert.ok(scopesAt(row, keyword, keyword.length - 1).includes(scope));
       if (line.length > keyword.length) {
-        expect(scopesAt(row, keyword, keyword.length + 1)).not.toContain(scope);
+        assert.ok(!scopesAt(row, keyword, keyword.length + 1).includes(scope));
       }
     }
   });
@@ -90,8 +92,8 @@ describe("C# Tree-sitter preprocessor directives", () => {
   it("accepts literal backslashes in a line directive file name", async () => {
     await setUp([String.raw`#line 42 "generated\folder\model.cs"`, "class Example {}"]);
 
-    expect(scopesAt(0, "#line")).toContain("keyword.control.directive.line.cs");
-    expect(scopesAt(1, "Example")).toContain("entity.name.type.class.cs");
+    assert.ok(scopesAt(0, "#line").includes("keyword.control.directive.line.cs"));
+    assert.ok(scopesAt(1, "Example").includes("entity.name.type.class.cs"));
   });
 
   it("keeps directive-like text in strings and comments out of directive scopes", async () => {
@@ -108,7 +110,7 @@ describe("C# Tree-sitter preprocessor directives", () => {
         ["#pragma", "pragma"],
         ["#nullable", "nullable"],
       ]) {
-        expect(scopesAt(row, keyword)).not.toContain(`keyword.control.directive.${kind}.cs`);
+        assert.ok(!scopesAt(row, keyword).includes(`keyword.control.directive.${kind}.cs`));
       }
     }
   });
@@ -127,14 +129,14 @@ describe("C# Tree-sitter preprocessor directives", () => {
 
     expectFold(0, 5);
     expectFold(2, 3);
-    expect(editor.getFoldableRangeAtBufferRow(4)).toBeNull();
-    expect(editor.getFoldableRangeAtBufferRow(6)).toBeNull();
+    assert.equal(editor.getFoldableRangeAtBufferRow(4), null);
+    assert.equal(editor.getFoldableRangeAtBufferRow(6), null);
 
     editor.foldBufferRow(2);
-    expect(editor.isFoldedAtBufferRow(2)).toBe(true);
-    expect(editor.isFoldedAtBufferRow(4)).toBe(false);
+    assert.equal(editor.isFoldedAtBufferRow(2), true);
+    assert.equal(editor.isFoldedAtBufferRow(4), false);
     editor.foldBufferRow(0);
-    expect(editor.lineTextForScreenRow(1)).toBe("#endregion");
+    assert.equal(editor.lineTextForScreenRow(1), "#endregion");
   });
 
   it("folds each nested conditional branch up to the next directive at the same level", async () => {
@@ -165,14 +167,14 @@ describe("C# Tree-sitter preprocessor directives", () => {
     ]) {
       expectFold(row, endRow);
     }
-    expect(editor.getFoldableRangeAtBufferRow(7)).toBeNull();
-    expect(editor.getFoldableRangeAtBufferRow(12)).toBeNull();
+    assert.equal(editor.getFoldableRangeAtBufferRow(7), null);
+    assert.equal(editor.getFoldableRangeAtBufferRow(12), null);
 
     editor.foldBufferRow(1);
-    expect(editor.isFoldedAtBufferRow(1)).toBe(true);
-    expect(editor.isFoldedAtBufferRow(3)).toBe(false);
+    assert.equal(editor.isFoldedAtBufferRow(1), true);
+    assert.equal(editor.isFoldedAtBufferRow(3), false);
     editor.foldBufferRow(0);
-    expect(editor.lineTextForScreenRow(1)).toBe("#elif OUTER_SECOND");
+    assert.equal(editor.lineTextForScreenRow(1), "#elif OUTER_SECOND");
   });
 
   it("keeps region and conditional boundaries paired when they are nested together", async () => {
@@ -195,7 +197,7 @@ describe("C# Tree-sitter preprocessor directives", () => {
     expectFold(5, 6);
 
     editor.foldBufferRow(1);
-    expect(editor.lineTextForScreenRow(2)).toBe("#else");
+    assert.equal(editor.lineTextForScreenRow(2), "#else");
   });
 
   it("preserves folding of declaration lists, accessor lists, and nested blocks", async () => {

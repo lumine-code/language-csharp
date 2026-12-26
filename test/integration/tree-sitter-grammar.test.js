@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
 describe("WASM Tree-sitter C# grammar", () => {
@@ -10,7 +12,7 @@ describe("WASM Tree-sitter C# grammar", () => {
   afterEach(() => editor?.destroy());
 
   it("passes grammar tests", async () => {
-    await runGrammarTests(path.join(__dirname, "fixtures", "sample.cs"), /\/\//);
+    await runGrammarTests(path.join(__dirname, "../../spec/fixtures", "sample.cs"), /\/\//);
   });
 
   it("scopes raw interpolation delimiters from leaf nodes", async () => {
@@ -27,12 +29,12 @@ describe("WASM Tree-sitter C# grammar", () => {
         .getScopesArray();
     };
 
-    expect(scopesAt('"""', 0)).toContain("punctuation.definition.string.begin.cs");
-    expect(scopesAt('"""', 1)).toContain("punctuation.definition.string.end.cs");
-    expect(scopesAt("before")).toContain("string.quoted.triple.interpolated.cs");
-    expect(scopesAt("name")).toContain("meta.embedded.line.cs");
-    expect(scopesAt("{{")).toContain("punctuation.section.embedded.begin.cs");
-    expect(scopesAt("}}")).toContain("punctuation.section.embedded.end.cs");
+    assert.ok(scopesAt('"""', 0).includes("punctuation.definition.string.begin.cs"));
+    assert.ok(scopesAt('"""', 1).includes("punctuation.definition.string.end.cs"));
+    assert.ok(scopesAt("before").includes("string.quoted.triple.interpolated.cs"));
+    assert.ok(scopesAt("name").includes("meta.embedded.line.cs"));
+    assert.ok(scopesAt("{{").includes("punctuation.section.embedded.begin.cs"));
+    assert.ok(scopesAt("}}").includes("punctuation.section.embedded.end.cs"));
   });
 
   it("preserves type and return-field scopes with field-rooted captures", async () => {
@@ -40,11 +42,17 @@ describe("WASM Tree-sitter C# grammar", () => {
     editor.setText("class Example { Generic<Type> Build() => value; }");
     await editor.languageMode.ready;
 
-    expect(editor.scopeDescriptorForBufferPosition([0, 16]).getScopesArray()).toContain(
-      "support.storage.type.cs",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 16])
+        .getScopesArray()
+        .includes("support.storage.type.cs"),
     );
-    expect(editor.scopeDescriptorForBufferPosition([0, 24]).getScopesArray()).toContain(
-      "support.storage.type.cs",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 24])
+        .getScopesArray()
+        .includes("support.storage.type.cs"),
     );
   });
 });

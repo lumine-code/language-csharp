@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("C# upstream parser regressions", () => {
   let editor;
 
@@ -11,30 +13,30 @@ describe("C# upstream parser regressions", () => {
 
   it("parses a parenthesized identifier followed by logical AND without a cast", async () => {
     editor.setText("class C { void M(bool a, bool b) { var c = (a) && b; } }\n");
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
-    expect(root.hasError).toBe(false);
-    expect(root.descendantsOfType("cast_expression").length).toBe(0);
-    expect(root.descendantsOfType("binary_expression").length).toBe(1);
+    assert.equal(root.hasError, false);
+    assert.equal(root.descendantsOfType("cast_expression").length, 0);
+    assert.equal(root.descendantsOfType("binary_expression").length, 1);
   });
 
   it("parses C# 14 extension declarations", async () => {
     editor.setText(
       "public static class E { extension(string text) { public int Count => text.Length; } }\n",
     );
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
-    expect(root.hasError).toBe(false);
-    expect(root.descendantsOfType("extension_declaration").length).toBe(1);
+    assert.equal(root.hasError, false);
+    assert.equal(root.descendantsOfType("extension_declaration").length, 1);
   });
 
   it("parses a generic name before equality as the left operand", async () => {
     editor.setText("class C { void M() { var result = F<int> == null; } }\n");
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
-    expect(root.hasError).toBe(false);
+    assert.equal(root.hasError, false);
     const [comparison] = root.descendantsOfType("binary_expression");
-    expect(comparison.childForFieldName("left").type).toBe("generic_name");
-    expect(comparison.childForFieldName("right").type).toBe("null_literal");
+    assert.equal(comparison.childForFieldName("left").type, "generic_name");
+    assert.equal(comparison.childForFieldName("right").type, "null_literal");
   });
 });

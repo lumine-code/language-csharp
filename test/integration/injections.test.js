@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("C# Tree-sitter annotation injections", () => {
   let editor;
 
@@ -18,15 +20,15 @@ describe("C# Tree-sitter annotation injections", () => {
   async function setUp(text) {
     editor = await lumine.workspace.open();
     editor.setText(text);
-    expect(lumine.grammars.assignLanguageMode(editor.getBuffer(), "source.cs")).toBe(true);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(lumine.grammars.assignLanguageMode(editor.getBuffer(), "source.cs"), true);
+    assert.equal(await editor.whenGrammarSettled(), true);
   }
 
   function scopesAt(needle, occurrence = 0) {
     const text = editor.getText();
     let index = -1;
     for (let count = 0; count <= occurrence; count++) index = text.indexOf(needle, index + 1);
-    expect(index).toBeGreaterThanOrEqual(0);
+    assert.ok(index >= 0);
     return editor
       .scopeDescriptorForBufferPosition(editor.getBuffer().positionForCharacterIndex(index))
       .getScopesArray();
@@ -41,10 +43,10 @@ describe("C# Tree-sitter annotation injections", () => {
 
   async function expectAnnotations(scopeNames) {
     const groups = await annotationGroups();
-    expect(groups.map(({ grammar }) => grammar.scopeName).sort()).toEqual([...scopeNames].sort());
+    assert.deepEqual(groups.map(({ grammar }) => grammar.scopeName).sort(), [...scopeNames].sort());
     for (const { grammar, captures } of groups) {
-      expect(grammar).toBe(lumine.grammars.grammarForScopeName(grammar.scopeName));
-      expect(captures.length).toBeGreaterThan(0);
+      assert.equal(grammar, lumine.grammars.grammarForScopeName(grammar.scopeName));
+      assert.ok(captures.length > 0);
     }
   }
 
@@ -66,19 +68,19 @@ describe("C# Tree-sitter annotation injections", () => {
       "text.todo",
     ]);
     for (const occurrence of [0, 1]) {
-      expect(scopesAt("TODO", occurrence)).toContain("storage.type.class.todo");
+      assert.ok(scopesAt("TODO", occurrence).includes("storage.type.class.todo"));
     }
-    expect(scopesAt("TODO", 0)).toContain("comment.line.cs");
-    expect(scopesAt("TODO", 1)).toContain("comment.block.cs");
-    expect(scopesAt("TODO", 2)).not.toContain("storage.type.class.todo");
+    assert.ok(scopesAt("TODO", 0).includes("comment.line.cs"));
+    assert.ok(scopesAt("TODO", 1).includes("comment.block.cs"));
+    assert.ok(!scopesAt("TODO", 2).includes("storage.type.class.todo"));
     for (const url of [
       "https://example.com/line",
       "https://example.com/block",
       "https://example.com/string",
     ]) {
-      expect(scopesAt(url)).toContain("markup.underline.link.hyperlink");
+      assert.ok(scopesAt(url).includes("markup.underline.link.hyperlink"));
     }
-    expect(scopesAt("https://example.com/string")).toContain("string.quoted.double.cs");
+    assert.ok(scopesAt("https://example.com/string").includes("string.quoted.double.cs"));
   });
 
   it("does not create annotation layers for content rejected by the target grammars", async () => {
@@ -93,9 +95,9 @@ describe("C# Tree-sitter annotation injections", () => {
     );
 
     await expectAnnotations([]);
-    expect(scopesAt("ordinary comment")).toContain("comment.line.cs");
-    expect(scopesAt("ordinary string")).toContain("string.quoted.double.cs");
-    expect(scopesAt("TODO")).not.toContain("storage.type.class.todo");
+    assert.ok(scopesAt("ordinary comment").includes("comment.line.cs"));
+    assert.ok(scopesAt("ordinary string").includes("string.quoted.double.cs"));
+    assert.ok(!scopesAt("TODO").includes("storage.type.class.todo"));
   });
 
   for (const [packageName, scopeName, token, tokenScope, remainingScope] of [
@@ -113,15 +115,15 @@ describe("C# Tree-sitter annotation injections", () => {
       await expectAnnotations(["text.todo", "text.hyperlink"]);
 
       await lumine.packages.deactivatePackage(packageName);
-      expect(lumine.grammars.grammarForScopeName(scopeName)).toBeUndefined();
-      expect(await editor.whenGrammarSettled()).toBe(true);
+      assert.equal(lumine.grammars.grammarForScopeName(scopeName), undefined);
+      assert.equal(await editor.whenGrammarSettled(), true);
       await expectAnnotations([remainingScope]);
-      expect(scopesAt(token)).not.toContain(tokenScope);
+      assert.ok(!scopesAt(token).includes(tokenScope));
 
       await lumine.packages.activatePackage(packageName);
-      expect(await editor.whenGrammarSettled()).toBe(true);
+      assert.equal(await editor.whenGrammarSettled(), true);
       await expectAnnotations(["text.todo", "text.hyperlink"]);
-      expect(scopesAt(token)).toContain(tokenScope);
+      assert.ok(scopesAt(token).includes(tokenScope));
     });
   }
 
@@ -130,15 +132,17 @@ describe("C# Tree-sitter annotation injections", () => {
     await expectAnnotations(["text.todo", "text.hyperlink"]);
 
     await lumine.packages.deactivatePackage("language-csharp");
-    expect(lumine.grammars.grammarForScopeName("source.cs")).toBeUndefined();
-    expect(editor.getGrammar().scopeName).not.toBe("source.cs");
+    assert.equal(lumine.grammars.grammarForScopeName("source.cs"), undefined);
+    assert.notEqual(editor.getGrammar().scopeName, "source.cs");
     await expectAnnotations([]);
 
     await lumine.packages.activatePackage("language-csharp");
-    expect(await editor.whenGrammarSettled()).toBe(true);
-    expect(editor.getGrammar()).toBe(lumine.grammars.grammarForScopeName("source.cs"));
+    assert.equal(await editor.whenGrammarSettled(), true);
+    assert.equal(editor.getGrammar(), lumine.grammars.grammarForScopeName("source.cs"));
     await expectAnnotations(["text.todo", "text.hyperlink"]);
-    expect(scopesAt("TODO")).toContain("storage.type.class.todo");
-    expect(scopesAt("https://example.com/lifecycle")).toContain("markup.underline.link.hyperlink");
+    assert.ok(scopesAt("TODO").includes("storage.type.class.todo"));
+    assert.ok(
+      scopesAt("https://example.com/lifecycle").includes("markup.underline.link.hyperlink"),
+    );
   });
 });
